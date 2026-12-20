@@ -1330,6 +1330,22 @@ void GameView::ToolTip(ui::Point senderPosition, String toolTip)
 	}
 }
 
+void GameView::AdjustTouchZoom(ui::Point center, int direction)
+{
+	if (selectMode != SelectNone || center.X < 0 || center.X >= XRES || center.Y < 0 || center.Y >= YRES)
+		return;
+	zoomCursorFixed = true;
+	c->SetZoomEnabled(true);
+	c->AdjustZoomSize(direction);
+	c->SetZoomPosition(center);
+}
+
+void GameView::DismissTouchZoom()
+{
+	zoomCursorFixed = false;
+	c->SetZoomEnabled(false);
+}
+
 void GameView::OnMouseWheel(int x, int y, int d)
 {
 	if (!d)

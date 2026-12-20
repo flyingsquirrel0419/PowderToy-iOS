@@ -8,6 +8,15 @@
 #include "common/clipboard/Clipboard.h"
 #include "FrameSchedule.h"
 #include <iostream>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+#include "gui/interface/Window.h"
+#include <algorithm>
+#include <cmath>
+#include <map>
+#endif
 
 int desktopWidth = 1280;
 int desktopHeight = 1024;
@@ -131,6 +140,10 @@ void UpdateRefreshRate()
 
 void SDLOpen()
 {
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+#endif
 	if (SDL_InitSubSystem(SDL_INIT_VIDEO) < 0)
 	{
 		fprintf(stderr, "Initializing SDL (video subsystem): %s\n", SDL_GetError());
@@ -298,11 +311,129 @@ void SDLSetScreen()
 	vsyncHint = newVsyncHint;
 }
 
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+static std::map<SDL_FingerID, ui::Point> fingers;
+static bool fingerDrawing = false;
+static bool multitouch = false;
+static bool pinchMoved = false;
+static float pinchDistance = 0;
+
+static void MoveFinger(ui::Engine &engine, ui::Point point)
+{
+	mousex = point.X;
+	mousey = point.Y;
+	hasMouseMoved = true;
+	engine.onMouseMove(mousex, mousey);
+}
+
+static void CancelFingers(ui::Engine &engine)
+{
+	if (fingerDrawing)
+		engine.onMouseUp(mousex, mousey, SDL_BUTTON_LEFT);
+	fingers.clear();
+	fingerDrawing = multitouch = pinchMoved = false;
+	pinchDistance = 0;
+}
+
+static void FingerEvent(ui::Engine &engine, Uint32 type, const SDL_TouchFingerEvent &event)
+{
+	if (!std::isfinite(event.x) || !std::isfinite(event.y))
+		return;
+	// SDL2's renderer already normalizes finger events to its logical viewport.
+	ui::Point point{
+		int(std::clamp(event.x, 0.f, 1.f) * (WINDOWW - 1)),
+		int(std::clamp(event.y, 0.f, 1.f) * (WINDOWH - 1))
+	};
+	if (type == SDL_FINGERDOWN)
+	{
+		auto [it, inserted] = fingers.emplace(event.fingerId, point);
+		if (!inserted)
+			return;
+	}
+	else
+	{
+		auto it = fingers.find(event.fingerId);
+		if (it == fingers.end())
+			return;
+		if (type == SDL_FINGERUP)
+		{
+			if (!multitouch)
+			{
+				MoveFinger(engine, point);
+				if (!fingerDrawing)
+					engine.onMouseDown(point.X, point.Y, SDL_BUTTON_LEFT);
+				engine.onMouseUp(point.X, point.Y, SDL_BUTTON_LEFT);
+			}
+			fingerDrawing = false;
+			fingers.erase(it);
+			if (fingers.empty())
+			{
+				if (multitouch && !pinchMoved)
+					if (auto *window = engine.GetWindow())
+						window->DismissTouchZoom();
+				CancelFingers(engine);
+			}
+			return;
+		}
+		it->second = point;
+	}
+
+	if (fingers.size() > 1)
+	{
+		if (!multitouch)
+		{
+			if (fingerDrawing)
+				engine.onMouseUp(mousex, mousey, SDL_BUTTON_LEFT);
+			fingerDrawing = false;
+			multitouch = true;
+		}
+		if (fingers.size() != 2)
+			return;
+		auto a = fingers.begin()->second;
+		auto b = fingers.rbegin()->second;
+		auto distance = std::hypot(float(b.X - a.X), float(b.Y - a.Y));
+		if (type == SDL_FINGERDOWN || pinchDistance <= 0)
+			pinchDistance = distance;
+		else if (distance > 0 && std::abs(distance - pinchDistance) >= 8.f)
+		{
+			pinchMoved = true;
+			if (auto *window = engine.GetWindow())
+				window->AdjustTouchZoom({ (a.X + b.X) / 2, (a.Y + b.Y) / 2 }, distance > pinchDistance ? -2 : 2);
+			pinchDistance = distance;
+		}
+	}
+	else if (!multitouch)
+	{
+		if (type == SDL_FINGERDOWN)
+			MoveFinger(engine, point);
+		else
+		{
+			if (!fingerDrawing)
+			{
+				engine.onMouseDown(mousex, mousey, SDL_BUTTON_LEFT);
+				fingerDrawing = true;
+			}
+			MoveFinger(engine, point);
+		}
+	}
+}
+#endif
+
 static void EventProcess(const SDL_Event &event)
 {
 	auto &engine = ui::Engine::Ref();
 	switch (event.type)
 	{
+	#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+	case SDL_FINGERDOWN:
+	case SDL_FINGERMOTION:
+	case SDL_FINGERUP:
+		FingerEvent(engine, event.type, event.tfinger);
+		break;
+	case SDL_APP_WILLENTERBACKGROUND:
+		CancelFingers(engine);
+		break;
+#endif
 	case SDL_QUIT:
 		if (ALLOW_QUIT && (engine.GetFastQuit() || engine.CloseWindow()))
 		{
@@ -400,6 +531,12 @@ static void EventProcess(const SDL_Event &event)
 	{
 		switch (event.window.event)
 		{
+		#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+		case SDL_WINDOWEVENT_FOCUS_LOST:
+		case SDL_WINDOWEVENT_SIZE_CHANGED:
+			CancelFingers(engine);
+			break;
+#else
 		case SDL_WINDOWEVENT_SHOWN:
 			if (!calculatedInitialMouse)
 			{
@@ -411,6 +548,7 @@ static void EventProcess(const SDL_Event &event)
 			}
 			break;
 
+#endif
 		case SDL_WINDOWEVENT_DISPLAY_CHANGED:
 			UpdateRefreshRate();
 			break;

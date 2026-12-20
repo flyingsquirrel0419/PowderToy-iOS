@@ -93,3 +93,9 @@ screenshot_*
 /font/
 compile_commands.json
 ignore/
+
+# Local iOS toolchain, build output, and artifacts
+/.build-ios/
+!/ports/ios/*.sh
+!/ports/ios-ci/*.sh
+!/ports/ios-smoke/*.py

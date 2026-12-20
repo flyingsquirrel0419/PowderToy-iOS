@@ -41,6 +41,8 @@ elif cpp_compiler.get_id() in [ 'gcc' ] and host_platform == 'windows'
 	host_libc = 'mingw'
 elif cpp_compiler.get_id() in [ 'clang' ] and host_platform == 'windows'
 	host_libc = 'mingwclang'
+elif host_platform == 'ios'
+	host_libc = 'ios'
 elif host_platform in [ 'darwin' ]
 	host_libc = 'macos'
 elif host_platform in [ 'emscripten' ]
@@ -145,7 +147,7 @@ else
 endif
 
 if x86_sse_level_str == 'auto'
-	if host_machine.cpu_family() == 'x86_64' and host_platform != 'darwin'
+	if host_machine.cpu_family() == 'x86_64' and host_platform not in [ 'darwin', 'ios' ]
 		x86_sse_level = 20
 	else
 		x86_sse_level = 0
@@ -339,8 +341,8 @@ if cpp_compiler.get_argument_syntax() == 'msvc' and cpp_compiler.get_id() not in
 	project_cpp_args += args_ccomp_sse
 else
 	args_ccomp_sse = []
-	if host_platform == 'darwin' and x86_sse_level > 0
-		message('SSE level explicitly configured but unavailable on macosx')
+	if host_platform in [ 'darwin', 'ios' ] and x86_sse_level > 0
+		message('SSE level explicitly configured but unavailable on Apple targets')
 		x86_sse_level = 0
 	endif
 	if x86_sse_level >= 500
@@ -439,6 +441,8 @@ elif host_platform == 'linux'
 	ident_platform = is_64bit ? 'LIN64' : 'LIN32'
 elif host_platform == 'darwin'
 	ident_platform = host_arch == 'aarch64' ? 'MACOSARM' : 'MACOSX'
+elif host_platform == 'ios'
+	ident_platform = 'IOS'
 elif host_platform == 'emscripten'
 	ident_platform = 'EMSCRIPTEN'
 else
@@ -578,7 +582,7 @@ if get_option('build_powder')
 endif
 
 if get_option('build_render')
-	if host_platform in [ 'android', 'emscripten' ]
+	if host_platform in [ 'android', 'emscripten', 'ios' ]
 		error('render does not target @0@'.format(host_platform))
 	endif
 	render_deps = project_deps + [
@@ -605,7 +609,7 @@ if get_option('build_render')
 endif
 
 if get_option('build_font')
-	if host_platform in [ 'android', 'emscripten' ]
+	if host_platform in [ 'android', 'emscripten', 'ios' ]
 		error('font does not target @0@'.format(host_platform))
 	endif
 	font_deps = project_deps + [

@@ -16,6 +16,8 @@ on:
 
 jobs:
   prepare:
+    # The iOS port has its own build workflow; don't run the upstream publish pipeline here.
+    if: github.repository == 'The-Powder-Toy/The-Powder-Toy'
     runs-on: ubuntu-24.04
     outputs:
       do_release: ${{ steps.prepare.outputs.do_release }}

@@ -1,6 +1,8 @@
 The Powder Toy - June 2026
 ==========================
 
+> **Unofficial iPhone/iPad port.** This repository retains The Powder Toy's original native simulation. For the iOS controls, build, device-verification status, and unsigned package, see the [iOS port guide](README-iOS.md). The original project is [The-Powder-Toy/The-Powder-Toy](https://github.com/The-Powder-Toy/The-Powder-Toy).
+
 Get the latest version [from the Powder Toy website](https://powdertoy.co.uk/Download.html). We're also on [Steam](https://store.steampowered.com/app/1148350/The_Powder_Toy/).
 
 To use online features such as saving, you need to [register an account](https://powdertoy.co.uk/Register.html).

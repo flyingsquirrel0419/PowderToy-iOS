@@ -109,6 +109,8 @@ namespace ui
 		virtual void OnDraw() {}
 		virtual void OnFocus() {}
 		virtual void OnBlur() {}
+		virtual void AdjustTouchZoom(Point, int) {}
+		virtual void DismissTouchZoom() {}
 		virtual void OnFileDrop(ByteString filename) {}
 
 		virtual void OnTryExit(ExitMethod);

@@ -32,6 +32,15 @@ elif host_platform == 'darwin'
 		'MainCommon.cpp',
 		'DdirCommon.cpp',
 	)
+elif host_platform == 'ios'
+	use_bluescreen = false
+	can_install_enforce_no = true
+	common_files += files(
+		'iOS.cpp',
+		'Posix.cpp',
+		'ExitCommon.cpp',
+	)
+	powder_files += files('MainCommon.cpp')
 elif host_platform == 'android'
 	can_install_enforce_no = true
 	common_files += files(

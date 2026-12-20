@@ -181,6 +181,8 @@ private:
 	void ApplySimFpsLimit();
 
 public:
+	void AdjustTouchZoom(ui::Point center, int direction) override;
+	void DismissTouchZoom() override;
 	GameView();
 	~GameView();
 
