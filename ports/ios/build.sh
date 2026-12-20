@@ -26,7 +26,16 @@ if [[ -z "${IOS_DEP_PREFIX:-}" ]]; then
   export VCPKG_DISABLE_METRICS=1
   export VCPKG_DEFAULT_BINARY_CACHE="$out/vcpkg-cache"
   mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
-  "$vcpkg/vcpkg" install sdl2 fftw3 libpng bzip2 jsoncpp --triplet="$triplet"
+  overlay="$out/triplets"
+  mkdir -p "$overlay"
+  cat > "$overlay/$triplet.cmake" <<TRIPLET
+set(VCPKG_TARGET_ARCHITECTURE arm64)
+set(VCPKG_CRT_LINKAGE dynamic)
+set(VCPKG_LIBRARY_LINKAGE static)
+set(VCPKG_CMAKE_SYSTEM_NAME iOS)
+set(VCPKG_CMAKE_CONFIGURE_OPTIONS "-DCMAKE_OSX_DEPLOYMENT_TARGET=$min")
+TRIPLET
+  "$vcpkg/vcpkg" install sdl2 fftw3 libpng bzip2 jsoncpp --triplet="$triplet" --overlay-triplets="$overlay"
 fi
 prefix="${IOS_DEP_PREFIX:-"$vcpkg/installed/$triplet"}"
 export PKG_CONFIG_PATH=
