@@ -9,6 +9,7 @@ on:
       - 'meson_options.txt'
       - 'ports/ios/**'
       - 'ports/ios-ci/**'
+      - 'ports/ios-smoke/**'
       - 'resources/**'
       - 'src/**'
       - 'subprojects/**'
@@ -24,6 +25,7 @@ on:
       - 'meson_options.txt'
       - 'ports/ios/**'
       - 'ports/ios-ci/**'
+      - 'ports/ios-smoke/**'
       - 'resources/**'
       - 'src/**'
       - 'subprojects/**'
@@ -42,13 +44,13 @@ jobs:
     timeout-minutes: 55
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
-      IOS_BUILD_DIR: ${{ runner.temp }}/powdertoy-ios
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Prepare Apple and host build tools
         run: |
+          echo "IOS_BUILD_DIR=$RUNNER_TEMP/powdertoy-ios" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           brew install meson ninja pkg-config cmake
@@ -58,6 +60,7 @@ jobs:
         run: |
           mkdir -p dist
           cp "$IOS_BUILD_DIR/PowderToy-unsigned.ipa" "$IOS_BUILD_DIR/PowderToy-unsigned.ipa.sha256" dist/
+          python3 ports/ios-smoke/verify-ipa.py dist/PowderToy-unsigned.ipa
           cp LICENSE dist/LICENSE
           git rev-parse HEAD > dist/source-commit.txt
           (cd dist && shasum -a 256 -c PowderToy-unsigned.ipa.sha256)
