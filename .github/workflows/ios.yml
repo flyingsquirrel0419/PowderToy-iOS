@@ -1,0 +1,69 @@
+name: iOS unsigned build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/ios.yml'
+      - 'meson.build'
+      - 'meson_options.txt'
+      - 'ports/ios/**'
+      - 'ports/ios-ci/**'
+      - 'resources/**'
+      - 'src/**'
+      - 'subprojects/**'
+      - 'README-iOS.md'
+  push:
+    branches:
+      - main
+      - master
+      - 'ios/**'
+    paths:
+      - '.github/workflows/ios.yml'
+      - 'meson.build'
+      - 'meson_options.txt'
+      - 'ports/ios/**'
+      - 'ports/ios-ci/**'
+      - 'resources/**'
+      - 'src/**'
+      - 'subprojects/**'
+      - 'README-iOS.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphoneos:
+    runs-on: macos-26
+    timeout-minutes: 55
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      IOS_BUILD_DIR: ${{ runner.temp }}/powdertoy-ios
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare Apple and host build tools
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          brew install meson ninja pkg-config cmake
+      - name: Build device IPA
+        run: bash ports/ios/build.sh
+      - name: Verify and stage artifact
+        run: |
+          mkdir -p dist
+          cp "$IOS_BUILD_DIR/PowderToy-unsigned.ipa" "$IOS_BUILD_DIR/PowderToy-unsigned.ipa.sha256" dist/
+          cp LICENSE dist/LICENSE
+          git rev-parse HEAD > dist/source-commit.txt
+          (cd dist && shasum -a 256 -c PowderToy-unsigned.ipa.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowderToy-ios-arm64-unsigned
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
