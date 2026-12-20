@@ -13,7 +13,7 @@ sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
 target="arm64-apple-ios$min"
 for x in meson ninja pkg-config; do command -v "$x" >/dev/null || { echo "Missing $x (see ports/ios README)" >&2; exit 2; }; done
 vcpkg="${POWDER_VCPKG_ROOT:-"$out/vcpkg"}"
-triplet=arm64-ios
+triplet="arm64-ios-powder-${min//./-}"
 if [[ -z "${IOS_DEP_PREFIX:-}" ]]; then
   if [[ ! -d "$vcpkg" ]]; then
     git clone --depth 1 --branch 2025.12.12 https://github.com/microsoft/vcpkg.git "$vcpkg"
@@ -65,14 +65,15 @@ endian = 'little'
 cpp_link_args = ['-Wl,-force_load,$sdlmain']
 CROSS
 options=(-Dstatic=system -Dworkaround_elusive_bzip2=none -Dlua=none -Dhttp=false -Dlto=false -Dcan_install=no -Duse_bluescreen=no -Dbuild_render=false -Dapp_exe=PowderToy)
-if [[ -f "$out/meson/build.ninja" ]]; then
-  meson setup --reconfigure "$out/meson" "$root" "${options[@]}"
+meson_dir="$out/meson-$triplet"
+if [[ -f "$meson_dir/build.ninja" ]]; then
+  meson setup --reconfigure "$meson_dir" "$root" "${options[@]}"
 else
-  meson setup "$out/meson" "$root" --cross-file "$out/iphoneos.ini" "${options[@]}"
+  meson setup "$meson_dir" "$root" --cross-file "$out/iphoneos.ini" "${options[@]}"
 fi
-meson compile -C "$out/meson" PowderToy
+meson compile -C "$meson_dir" PowderToy
 app="$out/Payload/PowderToy.app"
 mkdir -p "$app"
-cp "$out/meson/PowderToy" "$app/PowderToy"
+cp "$meson_dir/PowderToy" "$app/PowderToy"
 sed -e "s/@BUNDLE_ID@/$bundle/g" -e "s/@MIN_IOS@/$min/g" "$root/ports/ios/Info.plist.in" >"$app/Info.plist"
 bash "$root/ports/ios-ci/package.sh" "$app" "$out/PowderToy-unsigned.ipa"
