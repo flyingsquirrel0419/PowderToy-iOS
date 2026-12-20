@@ -30,6 +30,8 @@ namespace ui
 
 		Window(Point _position, Point _size);
 		virtual ~Window();
+		virtual void AdjustTouchZoom(Point, int) {}
+		virtual void DismissTouchZoom() {}
 
 		void SetOkayButton(ui::Button * button) { okayButton = button; }
 		void SetCancelButton(ui::Button * button) { cancelButton = button; }
@@ -109,8 +111,6 @@ namespace ui
 		virtual void OnDraw() {}
 		virtual void OnFocus() {}
 		virtual void OnBlur() {}
-		virtual void AdjustTouchZoom(Point, int) {}
-		virtual void DismissTouchZoom() {}
 		virtual void OnFileDrop(ByteString filename) {}
 
 		virtual void OnTryExit(ExitMethod);
