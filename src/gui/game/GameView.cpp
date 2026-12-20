@@ -40,10 +40,24 @@
 #include "gui/interface/Engine.h"
 
 #include "Config.h"
+#include <string_view>
 #include <cstring>
 #include <cstdlib>
 #include <iostream>
 #include <SDL.h>
+
+namespace
+{
+	constexpr bool OpenUsesLocalBrowser(bool offlineIos, bool ctrl)
+	{
+		return offlineIos || ctrl;
+	}
+
+	static_assert(OpenUsesLocalBrowser(true, false));
+	static_assert(OpenUsesLocalBrowser(true, true));
+	static_assert(!OpenUsesLocalBrowser(false, false));
+	static_assert(OpenUsesLocalBrowser(false, true));
+}
 
 class SplitButton : public ui::Button
 {
@@ -226,12 +240,14 @@ GameView::GameView():
 	scrollBar->Appearance.VerticalAlign = ui::Appearance::AlignMiddle;
 	AddComponent(scrollBar);
 
-	searchButton = new ui::Button(ui::Point(currentX, Size.Y-16), ui::Point(17, 15), "", "Find & open a simulation. Hold Ctrl to load offline saves.");  //Open
+	constexpr bool offlineIos = std::string_view(IDENT_PLATFORM) == "IOS" && NOHTTP;
+	searchButton = new ui::Button(ui::Point(currentX, Size.Y-16), ui::Point(17, 15), "",
+		offlineIos ? "Open a local simulation." : "Find & open a simulation. Hold Ctrl to load offline saves.");
 	searchButton->SetIcon(IconOpen);
 	currentX+=18;
 	searchButton->SetTogglable(false);
 	searchButton->SetActionCallback({ [this] {
-		if (CtrlBehaviour())
+		if (OpenUsesLocalBrowser(offlineIos, CtrlBehaviour()))
 			c->OpenLocalBrowse();
 		else
 			c->OpenSearch("");
