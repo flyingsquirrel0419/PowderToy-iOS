@@ -34,7 +34,7 @@ CI checks that the archive has the expected app bundle, the executable is arm64 
 
 ## Device smoke check
 
-After signing and installing with your regular development workflow, open the app, add a few different materials, and check that drawing follows your finger across the full simulation area. Pause and resume the app, reopen it, and verify any local save functionality you plan to rely on. Include the device model, iOS version, and source commit when reporting a problem.
+After signing and installing with your regular development workflow, open the app, add a few different materials, and check that drawing follows your finger across the full simulation area. Save a simulation locally, then tap the folder (Open) button to load it again; no keyboard modifier is needed in this offline iOS build. Verify that after pausing or reopening the app, the local save remains available. Include the device model, iOS version, and source commit when reporting a problem.
 
 ## Credits and license
 
