@@ -55,7 +55,7 @@ endian = 'little'
 [built-in options]
 cpp_link_args = ['-Wl,-force_load,$sdlmain']
 CROSS
-options=(-Dstatic=system -Dlua=none -Dhttp=false -Dlto=false -Dcan_install=no -Duse_bluescreen=no -Dbuild_render=false -Dapp_exe=PowderToy)
+options=(-Dstatic=system -Dworkaround_elusive_bzip2=none -Dlua=none -Dhttp=false -Dlto=false -Dcan_install=no -Duse_bluescreen=no -Dbuild_render=false -Dapp_exe=PowderToy)
 if [[ -f "$out/meson/build.ninja" ]]; then
   meson setup --reconfigure "$out/meson" "$root" "${options[@]}"
 else
